@@ -174,8 +174,8 @@ export const HomeView: React.FC<{ user: User; onNavigate: (tab: string, params?:
             </div>
 
             {/* MetaTrader */}
-            <div 
-              onClick={() => onNavigate('destinations')} 
+            <div
+              onClick={() => onNavigate('metatrader-wizard')}
               className="bg-gradient-to-r from-indigo-900 to-purple-900 border-b-4 border-b-green-500 border-t border-white/10 p-4 rounded-xl flex flex-col items-center justify-center text-center cursor-pointer shadow-xl hover:shadow-2xl hover:-translate-y-2 transition-all duration-300 group relative overflow-hidden"
             >
               <div className="absolute top-0 right-0 p-2 opacity-10">
@@ -185,7 +185,7 @@ export const HomeView: React.FC<{ user: User; onNavigate: (tab: string, params?:
                   <BarChart3 className="h-6 w-6 text-white" />
               </div>
               <span className="font-bold text-sm text-white">MetaTrader 4/5</span>
-              <span className="text-[10px] uppercase tracking-wider text-green-300 font-bold mt-1">Active</span>
+              <span className="text-[10px] uppercase tracking-wider text-green-300 font-bold mt-1">Connect Now</span>
             </div>
 
             {/* cTrader */}
