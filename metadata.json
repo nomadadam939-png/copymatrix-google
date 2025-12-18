@@ -1,0 +1,5 @@
+{
+  "name": "CopyMatrix",
+  "description": "Advanced Telegram to MetaTrader signal copier with AI parsing and multi-level risk management.",
+  "requestFramePermissions": []
+}
