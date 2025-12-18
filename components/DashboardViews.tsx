@@ -1181,7 +1181,7 @@ export const MarketplaceView: React.FC = () => {
   return (
     <div className="space-y-6">
       <SectionHeader title="Signal Marketplace" desc="Discover and subscribe to top performing signal providers." />
-      
+
       {/* Filters */}
       <div className="flex gap-2 overflow-x-auto pb-2">
           {['All', 'Subscription', 'Performance Fee', 'IB Only', 'Free'].map(f => (
@@ -1210,7 +1210,7 @@ export const MarketplaceView: React.FC = () => {
                           {p.admission[0]}
                       </Badge>
                   </div>
-                  
+
                   <div className="grid grid-cols-3 gap-2 mb-6 text-center">
                       <div className="bg-gray-50 dark:bg-gray-800/50 p-2 rounded-lg">
                           <div className="text-[10px] text-gray-500 uppercase">Return</div>
@@ -1239,4 +1239,499 @@ export const MarketplaceView: React.FC = () => {
       </div>
     </div>
   );
-}
+};
+
+// MetaTrader 4/5 Connection Wizard
+export const MetaTraderWizardView: React.FC<{ onComplete: (tab: string) => void; initialStep?: number }> = ({ onComplete, initialStep }) => {
+  const [step, setStep] = useState(initialStep || 1);
+  const [investorPassword, setInvestorPassword] = useState('');
+  const [isAuthenticating, setIsAuthenticating] = useState(false);
+
+  const [mtConfig, setMtConfig] = useState({
+    lotType: 'Fixed',
+    lotValue: 0.01,
+    slTpMode: 'Signal',
+    fixedSl: 50,
+    fixedTp: 100,
+    riskRatio: 2,
+    balanceAllocation: 100,
+    closePendingOnDrawdown: false,
+    trailingStop: false,
+    trailingStopType: 'Points',
+    trailingStopValue: 20,
+    trailingStep: false,
+    trailingStepValue: 5,
+    breakEven: false,
+    breakEvenType: 'Points',
+    breakEvenValue: 10,
+    allowOppositeSignal: 'Allow',
+    maxDrawdown: false,
+    maxDrawdownPercent: 10,
+    dailyDrawdown: false,
+    dailyDrawdownPercent: 5,
+    dailyProfitLimit: false,
+    dailyProfitPercent: 5,
+    maxOpenPositions: 10,
+    newsFilter: true,
+    magicNumber: 123456
+  });
+
+  const [symbolMappings, setSymbolMappings] = useState([
+    { id: '1', providerSymbol: 'XAUUSD', mtSymbol: 'XAUUSD', enabled: true }
+  ]);
+
+  const [newProviderSymbol, setNewProviderSymbol] = useState('');
+  const [newMtSymbol, setNewMtSymbol] = useState('');
+  const [editingScope, setEditingScope] = useState('global');
+  const [isSavingConfig, setIsSavingConfig] = useState(false);
+
+  const handleAuthenticate = () => {
+    if (investorPassword.trim()) {
+      setIsAuthenticating(true);
+      setTimeout(() => {
+        setIsAuthenticating(false);
+        setStep(2);
+      }, 1500);
+    }
+  };
+
+  const launchMetaApiAuth = () => {
+    window.open('https://metaapi.cloud/', '_blank');
+  };
+
+  const addSymbolMapping = () => {
+    if (newProviderSymbol.trim() && newMtSymbol.trim()) {
+      setSymbolMappings([...symbolMappings, {
+        id: Date.now().toString(),
+        providerSymbol: newProviderSymbol,
+        mtSymbol: newMtSymbol,
+        enabled: true
+      }]);
+      setNewProviderSymbol('');
+      setNewMtSymbol('');
+    }
+  };
+
+  const removeSymbolMapping = (id: string) => {
+    setSymbolMappings(symbolMappings.filter(m => m.id !== id));
+  };
+
+  const toggleSymbolMapping = (id: string) => {
+    setSymbolMappings(symbolMappings.map(m =>
+      m.id === id ? { ...m, enabled: !m.enabled } : m
+    ));
+  };
+
+  const handleUpdateConfig = () => {
+    setIsSavingConfig(true);
+    setTimeout(() => setIsSavingConfig(false), 1500);
+  };
+
+  const nextStep = () => setStep(prev => prev + 1);
+  const prevStep = () => setStep(prev => prev - 1);
+
+  return (
+    <div className="min-h-[80vh] md:min-h-[600px] bg-gradient-to-r from-indigo-900 to-purple-900 rounded-2xl md:rounded-3xl p-4 md:p-8 text-white shadow-2xl relative overflow-hidden flex flex-col">
+      <div className="absolute top-0 right-0 p-10 opacity-5 pointer-events-none"><Zap className="h-64 w-64 md:h-96 md:w-96 rotate-12" /></div>
+
+      {/* Wizard Header */}
+      <div className="relative z-10 mb-6 md:mb-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h2 className="text-2xl md:text-3xl font-bold flex items-center gap-2">
+            <BarChart3 className="h-6 w-6 md:h-8 md:w-8" />
+            MetaTrader Setup
+          </h2>
+          <p className="text-purple-200 text-sm md:text-base">Step {step}: {['Authentication', 'Risk Rules & Configuration'][step-1] || 'Complete'}</p>
+        </div>
+        <div className="flex gap-2">
+          {[1,2].map(i => (
+            <div key={i} className={`h-1.5 md:h-2 w-6 md:w-8 rounded-full transition-all ${i <= step ? 'bg-white' : 'bg-white/20'}`}></div>
+          ))}
+        </div>
+      </div>
+
+      <div className="relative z-10 flex-1 bg-white dark:bg-dark-card rounded-xl md:rounded-2xl p-4 md:p-8 text-gray-900 dark:text-gray-100 shadow-xl overflow-y-auto">
+
+        {/* STEP 1: Authentication */}
+        {step === 1 && (
+          <div className="max-w-2xl mx-auto py-6 space-y-6">
+            <div className="bg-green-50 dark:bg-green-900/10 border border-green-200 dark:border-green-800 rounded-lg p-4 flex gap-3">
+              <AlertCircle className="h-5 w-5 text-green-600 dark:text-green-400 shrink-0" />
+              <p className="text-sm text-green-800 dark:text-green-200">Connect your MetaTrader account to start copying trades.</p>
+            </div>
+
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium mb-2">Investor Password</label>
+                <input
+                  type="password"
+                  value={investorPassword}
+                  onChange={e => setInvestorPassword(e.target.value)}
+                  onKeyDown={e => e.key === 'Enter' && handleAuthenticate()}
+                  placeholder="Enter your MetaTrader investor password"
+                  className="w-full p-3 rounded-lg border border-gray-300 dark:border-gray-700 dark:bg-dark-bg focus:ring-2 focus:ring-purple-500 outline-none"
+                />
+                <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">Your password is encrypted and never stored on our servers.</p>
+              </div>
+
+              <button
+                onClick={launchMetaApiAuth}
+                className="w-full py-3 border-2 border-dashed border-purple-400 dark:border-purple-600 rounded-lg text-purple-600 dark:text-purple-400 font-bold hover:bg-purple-50 dark:hover:bg-purple-900/10 transition flex items-center justify-center gap-2"
+              >
+                <ExternalLink className="h-5 w-5" />
+                Launch MetaApi Authentication Portal
+              </button>
+
+              <button
+                onClick={handleAuthenticate}
+                disabled={!investorPassword.trim() || isAuthenticating}
+                className="w-full py-3 bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-bold rounded-lg shadow-lg hover:opacity-90 transition disabled:opacity-50"
+              >
+                {isAuthenticating ? 'Connecting...' : 'Connect MetaTrader Account'}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* STEP 2: Risk Rules & Configuration */}
+        {step === 2 && (
+          <div className="space-y-8 pb-8">
+
+            {/* Position Management */}
+            <section className="space-y-4">
+              <div className="flex items-center gap-2 border-b border-gray-200 dark:border-gray-800 pb-2">
+                <Target className="h-6 w-6 text-purple-600" />
+                <h3 className="text-xl font-bold">Position Management</h3>
+              </div>
+              <div className="bg-purple-50 dark:bg-purple-900/10 border border-purple-100 dark:border-purple-900/30 p-4 rounded-xl mb-4">
+                <p className="text-sm text-purple-900 dark:text-purple-200">Configure how trades are executed based on signal provider rules.</p>
+              </div>
+              <div className="grid md:grid-cols-2 gap-4">
+                <div className="bg-gray-50 dark:bg-gray-800/50 p-4 rounded-xl border border-gray-100 dark:border-gray-700">
+                  <label className="block text-sm font-bold mb-2">Lot Size Mode</label>
+                  <div className="flex bg-gray-200 dark:bg-gray-700 p-1 rounded-lg mb-3">
+                    <button
+                      onClick={() => setMtConfig({...mtConfig, lotType: 'Fixed'})}
+                      className={`flex-1 py-1.5 rounded-md text-sm font-medium transition ${mtConfig.lotType === 'Fixed' ? 'bg-white dark:bg-dark-card shadow text-purple-600' : 'text-gray-500'}`}
+                    >
+                      Fixed
+                    </button>
+                    <button
+                      onClick={() => setMtConfig({...mtConfig, lotType: 'Percentage'})}
+                      className={`flex-1 py-1.5 rounded-md text-sm font-medium transition ${mtConfig.lotType === 'Percentage' ? 'bg-white dark:bg-dark-card shadow text-purple-600' : 'text-gray-500'}`}
+                    >
+                      Risk %
+                    </button>
+                  </div>
+                  <div className="relative">
+                    <input
+                      type="number"
+                      step="0.01"
+                      className="w-full p-2.5 rounded-lg border dark:border-gray-600 dark:bg-dark-card pl-10"
+                      value={mtConfig.lotValue}
+                      onChange={e => setMtConfig({...mtConfig, lotValue: Number(e.target.value)})}
+                    />
+                    <div className="absolute left-3 top-2.5 text-gray-400">
+                      {mtConfig.lotType === 'Fixed' ? <Hash className="h-5 w-5" /> : <Percent className="h-5 w-5" />}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="bg-gray-50 dark:bg-gray-800/50 p-4 rounded-xl border border-gray-100 dark:border-gray-700">
+                  <label className="block text-sm font-bold mb-2">SL & TP Mode</label>
+                  <select
+                    className="w-full p-2.5 rounded-lg border dark:border-gray-600 dark:bg-dark-card mb-3 font-medium outline-none focus:ring-2 focus:ring-purple-500"
+                    value={mtConfig.slTpMode}
+                    onChange={e => setMtConfig({...mtConfig, slTpMode: e.target.value})}
+                  >
+                    <option value="Signal">Use Signal Values</option>
+                    <option value="Fixed">Fixed Points</option>
+                    <option value="RiskRatio">Risk Ratio</option>
+                  </select>
+                  {mtConfig.slTpMode === 'Fixed' && (
+                    <div className="space-y-2">
+                      <input type="number" placeholder="SL Points" className="w-full p-2 rounded-lg border dark:border-gray-600 dark:bg-dark-card" value={mtConfig.fixedSl} onChange={e => setMtConfig({...mtConfig, fixedSl: Number(e.target.value)})} />
+                      <input type="number" placeholder="TP Points" className="w-full p-2 rounded-lg border dark:border-gray-600 dark:bg-dark-card" value={mtConfig.fixedTp} onChange={e => setMtConfig({...mtConfig, fixedTp: Number(e.target.value)})} />
+                    </div>
+                  )}
+                  {mtConfig.slTpMode === 'RiskRatio' && (
+                    <input type="number" placeholder="Risk Ratio (1:X)" className="w-full p-2 rounded-lg border dark:border-gray-600 dark:bg-dark-card" value={mtConfig.riskRatio} onChange={e => setMtConfig({...mtConfig, riskRatio: Number(e.target.value)})} />
+                  )}
+                </div>
+
+                <div className="bg-gray-50 dark:bg-gray-800/50 p-4 rounded-xl border border-gray-100 dark:border-gray-700">
+                  <label className="block text-sm font-bold mb-2">Balance Allocation per Signal</label>
+                  <input
+                    type="number"
+                    min="100"
+                    className="w-full p-2.5 rounded-lg border dark:border-gray-600 dark:bg-dark-card"
+                    value={mtConfig.balanceAllocation}
+                    onChange={e => setMtConfig({...mtConfig, balanceAllocation: Number(e.target.value)})}
+                  />
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">Minimum $100 per signal source</p>
+                </div>
+
+                <div className="bg-gray-50 dark:bg-gray-800/50 p-4 rounded-xl border border-gray-100 dark:border-gray-700">
+                  <div className="flex justify-between items-center">
+                    <div>
+                      <label className="block text-sm font-bold">Close Pending Orders on Drawdown</label>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">Auto-close when max DD hit</p>
+                    </div>
+                    <input
+                      type="checkbox"
+                      className="h-5 w-5 text-purple-600 rounded"
+                      checked={mtConfig.closePendingOnDrawdown}
+                      onChange={e => setMtConfig({...mtConfig, closePendingOnDrawdown: e.target.checked})}
+                    />
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <hr className="border-gray-200 dark:border-gray-800" />
+
+            {/* Symbol Mapping */}
+            <section className="space-y-4">
+              <div className="flex items-center gap-2 border-b border-gray-200 dark:border-gray-800 pb-2">
+                <Globe className="h-6 w-6 text-purple-600" />
+                <h3 className="text-xl font-bold">Symbol Mapping</h3>
+              </div>
+              <div className="bg-yellow-50 dark:bg-yellow-900/10 border border-yellow-200 dark:border-yellow-800 p-4 rounded-xl mb-4">
+                <p className="text-sm text-yellow-800 dark:text-yellow-200">Map provider symbols to your MetaTrader symbols.</p>
+              </div>
+              <div className="grid md:grid-cols-2 gap-3 mb-4">
+                <input
+                  value={newProviderSymbol}
+                  onChange={e => setNewProviderSymbol(e.target.value)}
+                  placeholder="Provider Symbol (e.g., XAUUSD)"
+                  className="p-3 rounded-lg border border-gray-300 dark:border-gray-700 dark:bg-dark-bg outline-none focus:ring-2 focus:ring-purple-500"
+                />
+                <div className="flex gap-2">
+                  <input
+                    value={newMtSymbol}
+                    onChange={e => setNewMtSymbol(e.target.value)}
+                    placeholder="MT4/MT5 Symbol"
+                    className="flex-1 p-3 rounded-lg border border-gray-300 dark:border-gray-700 dark:bg-dark-bg outline-none focus:ring-2 focus:ring-purple-500"
+                  />
+                  <button
+                    onClick={addSymbolMapping}
+                    className="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 flex items-center gap-2 font-bold shadow-md transition-all"
+                  >
+                    <Plus className="h-5 w-5" /> Add
+                  </button>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                {symbolMappings.length > 0 ? (
+                  symbolMappings.map(mapping => (
+                    <div key={mapping.id} className="flex items-center justify-between p-3 border border-gray-200 dark:border-gray-700 rounded-lg bg-gray-50 dark:bg-gray-800/50">
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={mapping.enabled}
+                          onChange={() => toggleSymbolMapping(mapping.id)}
+                          className="h-4 w-4 text-purple-600 rounded"
+                        />
+                        <div className="font-mono text-sm">
+                          <span className="font-bold text-gray-900 dark:text-white">{mapping.providerSymbol}</span>
+                          <span className="text-gray-500 mx-2">→</span>
+                          <span className="font-bold text-purple-600">{mapping.mtSymbol}</span>
+                        </div>
+                      </div>
+                      <button
+                        onClick={() => removeSymbolMapping(mapping.id)}
+                        className="text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-900/20 p-2 rounded transition"
+                      >
+                        <Trash2 className="h-5 w-5" />
+                      </button>
+                    </div>
+                  ))
+                ) : (
+                  <div className="p-6 text-center bg-gray-50 dark:bg-gray-800/50 rounded-lg text-gray-500">
+                    No symbol mappings yet. Add one above.
+                  </div>
+                )}
+              </div>
+            </section>
+
+            <hr className="border-gray-200 dark:border-gray-800" />
+
+            {/* Risk Management */}
+            <section className="space-y-4">
+              <div className="flex items-center gap-2 border-b border-gray-200 dark:border-gray-800 pb-2">
+                <Shield className="h-6 w-6 text-purple-600" />
+                <h3 className="text-xl font-bold">Risk Management</h3>
+              </div>
+              <div className="grid md:grid-cols-2 gap-4">
+                <div className="bg-gray-50 dark:bg-gray-800/50 p-4 rounded-xl border border-gray-100 dark:border-gray-700">
+                  <div className="flex justify-between items-center mb-3">
+                    <span className="font-bold text-sm">Trailing Stop Loss</span>
+                    <input type="checkbox" className="h-5 w-5 text-purple-600 rounded" checked={mtConfig.trailingStop} onChange={e => setMtConfig({...mtConfig, trailingStop: e.target.checked})} />
+                  </div>
+                  {mtConfig.trailingStop && (
+                    <div className="flex gap-2">
+                      <select className="w-1/3 p-2 rounded border dark:border-gray-600 dark:bg-dark-card text-sm" value={mtConfig.trailingStopType} onChange={e => setMtConfig({...mtConfig, trailingStopType: e.target.value})}>
+                        <option>Points</option>
+                        <option>Percent</option>
+                      </select>
+                      <input type="number" className="w-2/3 p-2 rounded border dark:border-gray-600 dark:bg-dark-card" placeholder="Value" value={mtConfig.trailingStopValue} onChange={e => setMtConfig({...mtConfig, trailingStopValue: Number(e.target.value)})} />
+                    </div>
+                  )}
+                </div>
+
+                <div className="bg-gray-50 dark:bg-gray-800/50 p-4 rounded-xl border border-gray-100 dark:border-gray-700">
+                  <div className="flex justify-between items-center mb-3">
+                    <span className="font-bold text-sm">Trailing Steps</span>
+                    <input type="checkbox" className="h-5 w-5 text-purple-600 rounded" checked={mtConfig.trailingStep} onChange={e => setMtConfig({...mtConfig, trailingStep: e.target.checked})} />
+                  </div>
+                  {mtConfig.trailingStep && (
+                    <input type="number" className="w-full p-2 rounded border dark:border-gray-600 dark:bg-dark-card" placeholder="Points" value={mtConfig.trailingStepValue} onChange={e => setMtConfig({...mtConfig, trailingStepValue: Number(e.target.value)})} />
+                  )}
+                </div>
+
+                <div className="bg-gray-50 dark:bg-gray-800/50 p-4 rounded-xl border border-gray-100 dark:border-gray-700">
+                  <div className="flex justify-between items-center mb-3">
+                    <span className="font-bold text-sm">Break Even</span>
+                    <input type="checkbox" className="h-5 w-5 text-purple-600 rounded" checked={mtConfig.breakEven} onChange={e => setMtConfig({...mtConfig, breakEven: e.target.checked})} />
+                  </div>
+                  {mtConfig.breakEven && (
+                    <div className="flex gap-2">
+                      <select className="w-1/3 p-2 rounded border dark:border-gray-600 dark:bg-dark-card text-sm" value={mtConfig.breakEvenType} onChange={e => setMtConfig({...mtConfig, breakEvenType: e.target.value})}>
+                        <option>Points</option>
+                        <option>Percent</option>
+                      </select>
+                      <input type="number" className="w-2/3 p-2 rounded border dark:border-gray-600 dark:bg-dark-card" placeholder="Value" value={mtConfig.breakEvenValue} onChange={e => setMtConfig({...mtConfig, breakEvenValue: Number(e.target.value)})} />
+                    </div>
+                  )}
+                </div>
+
+                <div className="bg-gray-50 dark:bg-gray-800/50 p-4 rounded-xl border border-gray-100 dark:border-gray-700">
+                  <label className="block text-sm font-bold mb-2">Allow Opposite Signals</label>
+                  <select
+                    className="w-full p-2.5 rounded-lg border dark:border-gray-600 dark:bg-dark-card font-medium outline-none focus:ring-2 focus:ring-purple-500"
+                    value={mtConfig.allowOppositeSignal}
+                    onChange={e => setMtConfig({...mtConfig, allowOppositeSignal: e.target.value})}
+                  >
+                    <option value="Allow">Allow</option>
+                    <option value="Block">Block All</option>
+                    <option value="BlockSame">Block if Same Source</option>
+                  </select>
+                </div>
+              </div>
+            </section>
+
+            <hr className="border-gray-200 dark:border-gray-800" />
+
+            {/* Equity Protection */}
+            <section className="space-y-4">
+              <div className="flex items-center gap-2 border-b border-gray-200 dark:border-gray-800 pb-2">
+                <Umbrella className="h-6 w-6 text-purple-600" />
+                <h3 className="text-xl font-bold">Equity Protection</h3>
+              </div>
+              <div className="grid md:grid-cols-2 gap-4">
+                <div className="bg-red-50 dark:bg-red-900/10 p-4 rounded-xl border border-red-100 dark:border-red-900/30">
+                  <div className="flex justify-between items-center mb-2">
+                    <span className="font-bold text-sm text-red-700 dark:text-red-400">Maximum Drawdown %</span>
+                    <input type="checkbox" className="h-5 w-5 text-red-600 rounded" checked={mtConfig.maxDrawdown} onChange={e => setMtConfig({...mtConfig, maxDrawdown: e.target.checked})} />
+                  </div>
+                  {mtConfig.maxDrawdown && (
+                    <input type="number" className="w-full p-2 rounded border border-red-200 dark:border-red-900/50 bg-white dark:bg-dark-card" placeholder="e.g. 10" value={mtConfig.maxDrawdownPercent} onChange={e => setMtConfig({...mtConfig, maxDrawdownPercent: Number(e.target.value)})} />
+                  )}
+                </div>
+
+                <div className="bg-red-50 dark:bg-red-900/10 p-4 rounded-xl border border-red-100 dark:border-red-900/30">
+                  <div className="flex justify-between items-center mb-2">
+                    <span className="font-bold text-sm text-red-700 dark:text-red-400">Daily Drawdown Limit %</span>
+                    <input type="checkbox" className="h-5 w-5 text-red-600 rounded" checked={mtConfig.dailyDrawdown} onChange={e => setMtConfig({...mtConfig, dailyDrawdown: e.target.checked})} />
+                  </div>
+                  {mtConfig.dailyDrawdown && (
+                    <input type="number" className="w-full p-2 rounded border border-red-200 dark:border-red-900/50 bg-white dark:bg-dark-card" placeholder="e.g. 5" value={mtConfig.dailyDrawdownPercent} onChange={e => setMtConfig({...mtConfig, dailyDrawdownPercent: Number(e.target.value)})} />
+                  )}
+                </div>
+
+                <div className="bg-red-50 dark:bg-red-900/10 p-4 rounded-xl border border-red-100 dark:border-red-900/30">
+                  <div className="flex justify-between items-center mb-2">
+                    <span className="font-bold text-sm text-red-700 dark:text-red-400">Daily Profit Limit %</span>
+                    <input type="checkbox" className="h-5 w-5 text-red-600 rounded" checked={mtConfig.dailyProfitLimit} onChange={e => setMtConfig({...mtConfig, dailyProfitLimit: e.target.checked})} />
+                  </div>
+                  {mtConfig.dailyProfitLimit && (
+                    <input type="number" className="w-full p-2 rounded border border-red-200 dark:border-red-900/50 bg-white dark:bg-dark-card" placeholder="e.g. 5" value={mtConfig.dailyProfitPercent} onChange={e => setMtConfig({...mtConfig, dailyProfitPercent: Number(e.target.value)})} />
+                  )}
+                </div>
+
+                <div className="bg-gray-50 dark:bg-gray-800/50 p-4 rounded-xl border border-gray-100 dark:border-gray-700">
+                  <label className="block text-sm font-bold mb-2">Max Open Positions per Symbol</label>
+                  <input type="number" className="w-full p-2 rounded border dark:border-gray-600 dark:bg-dark-card" value={mtConfig.maxOpenPositions} onChange={e => setMtConfig({...mtConfig, maxOpenPositions: Number(e.target.value)})} />
+                </div>
+              </div>
+            </section>
+
+            <hr className="border-gray-200 dark:border-gray-800" />
+
+            {/* Filter Management */}
+            <section className="space-y-4">
+              <div className="flex items-center gap-2 border-b border-gray-200 dark:border-gray-800 pb-2">
+                <Sliders className="h-6 w-6 text-purple-600" />
+                <h3 className="text-xl font-bold">Filter Management</h3>
+              </div>
+              <div className="grid md:grid-cols-2 gap-4">
+                <div className="bg-gray-50 dark:bg-gray-800/50 p-4 rounded-xl border border-gray-100 dark:border-gray-700">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <label className="block text-sm font-bold">High Impact News Filter</label>
+                      <p className="text-xs text-gray-500">Block trades 30m before/after news</p>
+                    </div>
+                    <input type="checkbox" className="h-5 w-5 text-purple-600 rounded" checked={mtConfig.newsFilter} onChange={e => setMtConfig({...mtConfig, newsFilter: e.target.checked})} />
+                  </div>
+                </div>
+
+                <div className="bg-gray-50 dark:bg-gray-800/50 p-4 rounded-xl border border-gray-100 dark:border-gray-700">
+                  <label className="block text-sm font-bold mb-1">Magic Number</label>
+                  <p className="text-[10px] text-gray-500 mb-2">Identifier for trades from this config</p>
+                  <input type="number" className="w-full p-2 rounded border dark:border-gray-600 dark:bg-dark-card" value={mtConfig.magicNumber} onChange={e => setMtConfig({...mtConfig, magicNumber: Number(e.target.value)})} />
+                </div>
+              </div>
+            </section>
+
+            {/* Configuration Scope */}
+            <div className="mt-8 mb-4 bg-gray-50 dark:bg-gray-800/50 p-4 rounded-xl border border-gray-200 dark:border-gray-700">
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-2">
+                  <Filter className="h-5 w-5 text-purple-600" />
+                  <span className="font-bold text-sm">Apply Configuration to:</span>
+                </div>
+                <select
+                  value={editingScope}
+                  onChange={e => setEditingScope(e.target.value)}
+                  className="p-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-dark-card text-sm font-bold outline-none focus:ring-2 focus:ring-purple-500"
+                >
+                  <option value="global">Global (All Connections)</option>
+                  <option value="selected">Selected Connection Only</option>
+                </select>
+              </div>
+              <button
+                onClick={handleUpdateConfig}
+                disabled={isSavingConfig}
+                className={`w-full py-3 border-2 font-bold rounded-xl transition flex items-center justify-center gap-2 ${isSavingConfig ? 'border-green-500 text-green-500 bg-green-50 dark:bg-green-900/10' : 'border-purple-600 text-purple-600 dark:text-purple-400 hover:bg-purple-50 dark:hover:bg-purple-900/20'}`}
+              >
+                {isSavingConfig ? <Check className="h-5 w-5 animate-bounce" /> : <Save className="h-5 w-5" />}
+                {isSavingConfig ? 'Configuration Updated!' : 'Save Configuration'}
+              </button>
+            </div>
+
+            <div className="flex justify-between pt-4 border-t border-gray-200 dark:border-gray-700">
+              <button onClick={prevStep} className="px-6 py-2 border border-gray-300 dark:border-gray-700 rounded-lg font-medium hover:bg-gray-50 dark:hover:bg-gray-800">
+                Back
+              </button>
+              <button onClick={() => onComplete('home')} className="px-8 py-2 bg-purple-600 text-white font-bold rounded-lg hover:bg-purple-700 shadow-md">
+                Complete Setup
+              </button>
+            </div>
+          </div>
+        )}
+
+      </div>
+    </div>
+  );
+};
