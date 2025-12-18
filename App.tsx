@@ -3,14 +3,15 @@ import { AppTheme, User } from './types';
 import LandingPage from './components/LandingPage';
 import Auth from './components/Auth';
 import DashboardLayout from './components/DashboardLayout';
-import { 
-  HomeView, 
-  SourcesView, 
-  DestinationsView, 
-  CopierConfigView, 
+import {
+  HomeView,
+  SourcesView,
+  DestinationsView,
+  CopierConfigView,
   AIParserView,
   HistoryView,
   ConnectionWizardView,
+  MetaTraderWizardView,
   MarketplaceView
 } from './components/DashboardViews';
 
@@ -68,6 +69,7 @@ const App: React.FC = () => {
     switch (activeDashboardTab) {
       case 'home': return <HomeView user={user} onNavigate={handleNavigate} />;
       case 'wizard': return <ConnectionWizardView onComplete={(tab) => handleNavigate(tab)} initialStep={dashboardParams.step} />;
+      case 'metatrader-wizard': return <MetaTraderWizardView onComplete={(tab) => handleNavigate(tab)} initialStep={dashboardParams.step} />;
       case 'marketplace': return <MarketplaceView />;
       case 'sources': return <SourcesView />;
       case 'destinations': return <DestinationsView initialMode={dashboardParams.mode} initialStep={dashboardParams.step} />;
