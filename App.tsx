@@ -3,14 +3,15 @@ import { AppTheme, User } from './types';
 import LandingPage from './components/LandingPage';
 import Auth from './components/Auth';
 import DashboardLayout from './components/DashboardLayout';
-import { 
-  HomeView, 
-  SourcesView, 
-  DestinationsView, 
-  CopierConfigView, 
+import {
+  HomeView,
+  SourcesView,
+  DestinationsView,
+  CopierConfigView,
   AIParserView,
   HistoryView,
   ConnectionWizardView,
+  MetaTraderWizardView,
   MarketplaceView
 } from './components/DashboardViews';
 
