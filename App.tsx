@@ -69,6 +69,7 @@ const App: React.FC = () => {
     switch (activeDashboardTab) {
       case 'home': return <HomeView user={user} onNavigate={handleNavigate} />;
       case 'wizard': return <ConnectionWizardView onComplete={(tab) => handleNavigate(tab)} initialStep={dashboardParams.step} />;
+      case 'metatrader-wizard': return <MetaTraderWizardView onComplete={(tab) => handleNavigate(tab)} initialStep={dashboardParams.step} />;
       case 'marketplace': return <MarketplaceView />;
       case 'sources': return <SourcesView />;
       case 'destinations': return <DestinationsView initialMode={dashboardParams.mode} initialStep={dashboardParams.step} />;
